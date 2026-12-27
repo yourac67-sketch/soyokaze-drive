@@ -1,22 +1,44 @@
 # Soyokaze Drive – Guitar Chord Player
 
-A responsive browser-based chord sheet for the 72-bar guitar progression.
+Soyokaze Driveの72小節分のギターコードを表示する、スマートフォン・PC対応のWebプレイヤーです。
 
 ## Features
-- Play / pause / stop controls
-- Load an audio file locally (M4A, MP3, WAV, etc.)
-- Tempo-based chord changes (default 112.5 BPM in 4/4)
-- Automatic scrolling driven by the playback clock for tighter synchronization
-- Adjustable BPM setting and live measure-duration display
-- Tap a measure to jump to its calculated start time
-- Mobile-friendly layout
 
-## Use
-Open the GitHub Pages site, choose the audio file with **音源ファイルを選択**, then press **再生**. The selected audio is read locally by the browser and is not uploaded to the site.
+- リポジトリ内の原曲M4Aを自動読み込み
+- 再生・一時停止・停止
+- M4A / MP3 / WAVなどのローカル音源を選択して再生
+- BPM調整（40〜240 BPM、初期値112.5 BPM）
+- BPMに合わせた小節切り替え
+- 再生位置・音源の長さの表示とシーク
+- 小節カードをタップして、その小節の開始位置へジャンプ
+- 再生中の小節をハイライト
+- 自動スクロールのオン・オフ
+- スマートフォン向けレスポンシブレイアウト
 
-The audio file itself is not included in this repository yet. To make the track available without selecting it each time, add the supplied track as `assets/soyokaze-drive.m4a` and update the player to use that path.
+## Audio file
 
+原曲ファイルはリポジトリ直下に置いてあります。
 
-## Original recording
+Soyokaze drive.m4a
 
-The player now tries to load the original recording automatically from `assets/Soyokaze-drive.m4a`. Add the supplied `Soyokaze drive.m4a` file to that exact repository path for the hosted page to play it by default. If the file is not present, the optional local audio picker remains available.
+HTML側では、スペースをURLエンコードした次のパスから読み込みます。
+
+./Soyokaze%20drive.m4a
+
+ファイル名や配置場所を変更した場合は、index.html 内の audio 要素の source も同じパスに変更してください。
+
+## Usage
+
+1. GitHub Pagesで公開したページを開きます。
+2. 音源が読み込まれるまで待ちます。
+3. 「再生」を押してコード進行を確認します。
+4. 原曲に合わせてBPMを調整します。
+5. 小節カードを押すと、その小節の開始位置へ移動します。
+
+別の音源を使う場合は「別の音源を選択」からファイルを選びます。選択したファイルはブラウザ内で再生され、サイトへアップロードされません。
+
+## Notes
+
+- 小節位置は、設定したBPMと4/4拍子を基準に計算しています。実際の演奏とずれる場合はBPMを調整してください。
+- 音源の再生可否はブラウザが対応する音声形式にも左右されます。
+- コード進行は72小節分を index.html 内の chords 配列で管理しています。
