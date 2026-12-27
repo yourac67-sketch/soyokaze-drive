@@ -27,7 +27,8 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
 <div class="meta"><span class="tag">D Major</span><span class="tag">4/4</span><span class="tag">全72小節</span></div></header>
 <section class="panel">
 <h2 style="margin:0 0 8px;font-size:19px">🎵 曲を再生</h2>
-<label class="file" for="audioFile">音源ファイル（M4A / MP3 / WAV）を選択</label>
+<p class="note" style="margin:0 0 8px">原曲：Soyokaze drive.m4a（サイトに同梱した音源を自動で読み込むよ）</p>
+<label class="file" for="audioFile">別の音源を使う場合はこちら（任意）</label>
 <input id="audioFile" type="file" accept="audio/*">
 <div class="controls" style="margin-top:14px">
 <button class="btn primary" id="playBtn" disabled>▶ 再生</button>
@@ -39,9 +40,9 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
   <label class="tempo-control" for="bpmInput"><input id="bpmInput" type="number" min="40" max="240" step="0.1" value="112.5" inputmode="decimal"> BPM</label>
   <div class="bar-info">現在の設定：1小節 <strong id="barLength">2.13</strong> 秒（4/4拍子）</div>
 </div>
-<audio id="audio" controls preload="metadata"></audio>
+<audio id="audio" controls preload="metadata" src="assets/Soyokaze-drive.m4a"></audio>
 <div class="progress"><span id="currentTime">00:00</span><span id="duration">--:--</span></div>
-<div class="status" id="status">音源ファイルを選ぶと再生できるよ。選んだ音源はこのブラウザ内だけで読み込まれ、サーバーには送信されないよ。</div>
+<div class="status" id="status">原曲を読み込み中だよ。音源が見つからない場合は、assets/Soyokaze-drive.m4a がリポジトリにあるか確認してね。</div>
 </section>
 <section>
 <h2 class="section-title">コード進行</h2>
@@ -172,7 +173,7 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
    status.textContent = "読み込み中：" + selectedFile.name;
  });
 
- audio.addEventListener("loadedmetadata", () => {
+ audio.addEventListener("error", () => {\n   if (!file.files || !file.files[0]) {\n     status.textContent = "原曲ファイルを読み込めなかったよ。GitHubの assets/Soyokaze-drive.m4a にM4Aを追加するか、下の音源選択から読み込んでね。";\n   }\n });\n\n audio.addEventListener("loadedmetadata", () => {
    play.disabled = false;
    stop.disabled = false;
    duration.textContent = fmt(audio.duration);
@@ -229,6 +230,8 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
  });
 
  updateBarLength();
+ // Try loading the original recording committed at the repository asset path.
+ audio.load();
 })();
 </script>
 </body>
