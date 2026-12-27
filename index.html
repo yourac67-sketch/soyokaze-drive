@@ -33,6 +33,8 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
 <button class="btn primary" id="playBtn" disabled>▶ 再生</button>
 <button class="btn" id="stopBtn" disabled>■ 停止</button>
 <label class="switch"><input id="autoScroll" type="checkbox" checked> 再生位置に合わせて自動スクロール</label>
+<label class="switch">テンポ <input id="bpmInput" type="number" min="40" max="240" step="0.1" value="112.5" inputmode="decimal" style="width:76px"> BPM</label>
+<span class="tag">1小節 <strong id="barLength">2.13</strong> 秒</span>
 </div>
 <audio id="audio" controls preload="metadata"></audio>
 <div class="progress"><span id="currentTime">00:00</span><span id="duration">--:--</span></div>
@@ -41,7 +43,7 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
 <section>
 <h2 class="section-title">コード進行</h2>
 <div id="chordGrid" class="grid" aria-label="小節ごとのギターコード"></div>
-<p class="note">小節カードをタップすると、その小節を選択できるよ。再生中は音源全体の長さに合わせて現在位置を推定し、コードカードを追いかけるよ。</p>
+<p class="note">小節カードをタップすると、その小節の開始位置へ移動するよ。再生中は設定したBPMと4/4拍子から小節の開始時刻を計算して切り替えるよ。</p>
 </section>
 </main>
 <script>
@@ -55,51 +57,175 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
  "D","A","Bm","G","D","A","Em","A",
  "Em","A","D","A","Em","A","Asus4","Asus4"
  ];
- const grid=document.getElementById('chordGrid'), audio=document.getElementById('audio');
- const file=document.getElementById('audioFile'), play=document.getElementById('playBtn'), stop=document.getElementById('stopBtn');
- const auto=document.getElementById('autoScroll'), status=document.getElementById('status');
- const current=document.getElementById('currentTime'), duration=document.getElementById('duration');
- let active=-1, objectUrl=null;
- const fmt=s=>{if(!Number.isFinite(s))return '--:--';const m=Math.floor(s/60),v=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(v).padStart(2,'0')};
- const cards=[];
- chords.forEach((chord,i)=>{
-   const b=document.createElement('button');b.type='button';b.className='measure';b.innerHTML='<span class="num">小節 '+(i+1)+'</span><span class="chord">'+chord+'</span>';
-   b.addEventListener('click',()=>{setActive(i,true);if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=audio.duration*i/chords.length;});
-   grid.appendChild(b);cards.push(b);
- });
- function setActive(i,scroll){
-   if(i<0||i>=cards.length)return;
-   if(active>=0)cards[active].classList.remove('active');
-   active=i;cards[i].classList.add('active');
-   if(scroll&&auto.checked)cards[i].scrollIntoView({behavior:'smooth',block:'center'});
+ const grid = document.getElementById("chordGrid");
+ const audio = document.getElementById("audio");
+ const file = document.getElementById("audioFile");
+ const play = document.getElementById("playBtn");
+ const stop = document.getElementById("stopBtn");
+ const auto = document.getElementById("autoScroll");
+ const status = document.getElementById("status");
+ const current = document.getElementById("currentTime");
+ const duration = document.getElementById("duration");
+ const bpmInput = document.getElementById("bpmInput");
+ const barLength = document.getElementById("barLength");
+
+ const DEFAULT_BPM = 112.5;
+ let active = -1;
+ let objectUrl = null;
+ let animationFrame = 0;
+ const cards = [];
+
+ const fmt = seconds => {
+   if (!Number.isFinite(seconds)) return "--:--";
+   const minutes = Math.floor(seconds / 60);
+   const secondsPart = Math.floor(seconds % 60);
+   return String(minutes).padStart(2, "0") + ":" + String(secondsPart).padStart(2, "0");
+ };
+
+ function getBpm() {
+   const value = Number(bpmInput.value);
+   return Number.isFinite(value) && value >= 40 && value <= 240 ? value : DEFAULT_BPM;
  }
- file.addEventListener('change',()=>{
-   const f=file.files&&file.files[0];if(!f)return;
-   if(objectUrl)URL.revokeObjectURL(objectUrl);
-   objectUrl=URL.createObjectURL(f);audio.src=objectUrl;audio.load();
-   status.textContent='読み込み中：'+f.name;
+
+ function getBarSeconds() {
+   // 4/4 time: one measure contains four beats.
+   return 240 / getBpm();
+ }
+
+ function updateBarLength() {
+   barLength.textContent = getBarSeconds().toFixed(2);
+ }
+
+ function getMeasureAtTime() {
+   return Math.max(0, Math.min(chords.length - 1, Math.floor(audio.currentTime / getBarSeconds())));
+ }
+
+ function setActive(index, shouldScroll) {
+   if (index < 0 || index >= cards.length || index === active) return;
+   if (active >= 0) cards[active].classList.remove("active");
+   active = index;
+   cards[index].classList.add("active");
+
+   // Instant scrolling avoids the viewport visually trailing behind the music.
+   if (shouldScroll && auto.checked) {
+     cards[index].scrollIntoView({ behavior: "auto", block: "center" });
+   }
+ }
+
+ function updatePlaybackPosition() {
+   current.textContent = fmt(audio.currentTime);
+   if (Number.isFinite(audio.duration) && audio.duration > 0) {
+     const measure = getMeasureAtTime();
+     if (measure !== active) setActive(measure, true);
+   }
+ }
+
+ function stopAnimationLoop() {
+   if (animationFrame) cancelAnimationFrame(animationFrame);
+   animationFrame = 0;
+ }
+
+ function animationLoop() {
+   updatePlaybackPosition();
+   if (!audio.paused && !audio.ended) {
+     animationFrame = requestAnimationFrame(animationLoop);
+   } else {
+     animationFrame = 0;
+   }
+ }
+
+ function startAnimationLoop() {
+   stopAnimationLoop();
+   animationFrame = requestAnimationFrame(animationLoop);
+ }
+
+ chords.forEach((chord, index) => {
+   const button = document.createElement("button");
+   button.type = "button";
+   button.className = "measure";
+   button.innerHTML = '<span class="num">小節 ' + (index + 1) + '</span><span class="chord">' + chord + '</span>';
+   button.addEventListener("click", () => {
+     setActive(index, true);
+     if (Number.isFinite(audio.duration) && audio.duration > 0) {
+       audio.currentTime = Math.min(index * getBarSeconds(), audio.duration);
+       updatePlaybackPosition();
+     }
+   });
+   grid.appendChild(button);
+   cards.push(button);
  });
- audio.addEventListener('loadedmetadata',()=>{
-   play.disabled=false;stop.disabled=false;duration.textContent=fmt(audio.duration);
-   status.textContent='音源を読み込んだよ。再生ボタンを押すとコード譜が自動で追いかけるよ。';
+
+ file.addEventListener("change", () => {
+   const selectedFile = file.files && file.files[0];
+   if (!selectedFile) return;
+
+   stopAnimationLoop();
+   audio.pause();
+   if (objectUrl) URL.revokeObjectURL(objectUrl);
+   objectUrl = URL.createObjectURL(selectedFile);
+   audio.src = objectUrl;
+   audio.load();
+   setActive(0, false);
+   status.textContent = "読み込み中：" + selectedFile.name;
  });
- audio.addEventListener('timeupdate',()=>{
-   current.textContent=fmt(audio.currentTime);
-   if(Number.isFinite(audio.duration)&&audio.duration>0){
-     const i=Math.min(chords.length-1,Math.floor(audio.currentTime/audio.duration*chords.length));
-     if(i!==active)setActive(i,true);
+
+ audio.addEventListener("loadedmetadata", () => {
+   play.disabled = false;
+   stop.disabled = false;
+   duration.textContent = fmt(audio.duration);
+   audio.currentTime = 0;
+   setActive(0, false);
+   updatePlaybackPosition();
+   status.textContent = "音源を読み込んだよ。テンポを合わせて再生すると、小節ごとに切り替わるよ。";
+ });
+
+ bpmInput.addEventListener("input", () => {
+   updateBarLength();
+   updatePlaybackPosition();
+ });
+
+ audio.addEventListener("play", () => {
+   play.textContent = "⏸ 一時停止";
+   startAnimationLoop();
+ });
+
+ audio.addEventListener("pause", () => {
+   play.textContent = "▶ 再生";
+   stopAnimationLoop();
+   updatePlaybackPosition();
+ });
+
+ audio.addEventListener("timeupdate", updatePlaybackPosition);
+ audio.addEventListener("seeking", updatePlaybackPosition);
+ audio.addEventListener("seeked", updatePlaybackPosition);
+
+ play.addEventListener("click", async () => {
+   try {
+     if (audio.paused) {
+       if (audio.ended) audio.currentTime = 0;
+       await audio.play();
+     } else {
+       audio.pause();
+     }
+   } catch (error) {
+     status.textContent = "再生できなかったよ。別の音源形式で試してね。";
    }
  });
- play.addEventListener('click',async()=>{
-   try{
-     if(audio.paused){if(audio.ended)audio.currentTime=0;await audio.play();}
-     else audio.pause();
-   }catch(e){status.textContent='再生できなかったよ。別の音源形式で試してね。';}
+
+ stop.addEventListener("click", () => {
+   audio.pause();
+   audio.currentTime = 0;
+   setActive(0, true);
+   updatePlaybackPosition();
  });
- audio.addEventListener('play',()=>play.textContent='⏸ 一時停止');
- audio.addEventListener('pause',()=>play.textContent='▶ 再生');
- stop.addEventListener('click',()=>{audio.pause();audio.currentTime=0;setActive(0,true);});
- audio.addEventListener('ended',()=>{setActive(chords.length-1,true);});
+
+ audio.addEventListener("ended", () => {
+   stopAnimationLoop();
+   setActive(chords.length - 1, true);
+   updatePlaybackPosition();
+ });
+
+ updateBarLength();
 })();
 </script>
 </body>
