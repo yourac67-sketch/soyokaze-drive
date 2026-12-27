@@ -5,8 +5,10 @@ A responsive browser-based chord sheet for the 72-bar guitar progression.
 ## Features
 - Play / pause / stop controls
 - Load an audio file locally (M4A, MP3, WAV, etc.)
-- Automatic chord-sheet scrolling synchronized across the full audio duration
-- Tap a measure to jump the audio position proportionally
+- Tempo-based chord changes (default 112.5 BPM in 4/4)
+- Automatic scrolling driven by the playback clock for tighter synchronization
+- Adjustable BPM setting and live measure-duration display
+- Tap a measure to jump to its calculated start time
 - Mobile-friendly layout
 
 ## Use
