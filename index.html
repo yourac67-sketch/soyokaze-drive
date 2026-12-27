@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d30,#080e18 65%);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Noto Sans JP",sans-serif}
 main{max-width:920px;margin:auto;padding:24px 16px 90px}.top{text-align:center;margin:8px 0 22px}.top h1{font-size:clamp(25px,5vw,38px);margin:0}.top p{color:var(--muted);margin:6px 0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 12px 35px #0003}
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.btn{border:1px solid #38506a;border-radius:11px;background:#1b2a40;color:var(--text);padding:10px 15px;font-weight:700;cursor:pointer}.btn.primary{background:var(--accent);color:#09201e;border-color:var(--accent)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.tempo-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:18px;padding:15px 16px;border:2px solid var(--accent);border-radius:14px;background:#172b3a}.tempo-panel h3{margin:0;font-size:17px}.tempo-panel p{margin:4px 0 0;color:var(--muted);font-size:13px}.tempo-control{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800}.tempo-control input{width:112px;padding:10px 12px;border:2px solid var(--accent);border-radius:10px;background:#081522;color:var(--text);font-size:24px;font-weight:800;text-align:center}.tempo-control input:focus{outline:3px solid #72d6c255}.bar-info{width:100%;font-size:13px;color:#c6d5e8}.btn{border:1px solid #38506a;border-radius:11px;background:#1b2a40;color:var(--text);padding:10px 15px;font-weight:700;cursor:pointer}.btn.primary{background:var(--accent);color:#09201e;border-color:var(--accent)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .file{display:block;max-width:100%;color:var(--muted);font-size:14px;margin:10px 0}.status{color:var(--muted);font-size:13px;margin-top:8px}
 audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
 .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tag{border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:#c6d5e8;font-size:13px}
@@ -33,8 +33,11 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
 <button class="btn primary" id="playBtn" disabled>▶ 再生</button>
 <button class="btn" id="stopBtn" disabled>■ 停止</button>
 <label class="switch"><input id="autoScroll" type="checkbox" checked> 再生位置に合わせて自動スクロール</label>
-<label class="switch">テンポ <input id="bpmInput" type="number" min="40" max="240" step="0.1" value="112.5" inputmode="decimal" style="width:76px"> BPM</label>
-<span class="tag">1小節 <strong id="barLength">2.13</strong> 秒</span>
+</div>
+<div class="tempo-panel" aria-label="テンポ調整">
+  <div><h3>🎚 小節切り替えテンポ調整</h3><p>ここにBPMを入力すると、コードが切り替わる速さを調整できるよ。</p></div>
+  <label class="tempo-control" for="bpmInput"><input id="bpmInput" type="number" min="40" max="240" step="0.1" value="112.5" inputmode="decimal"> BPM</label>
+  <div class="bar-info">現在の設定：1小節 <strong id="barLength">2.13</strong> 秒（4/4拍子）</div>
 </div>
 <audio id="audio" controls preload="metadata"></audio>
 <div class="progress"><span id="currentTime">00:00</span><span id="duration">--:--</span></div>
@@ -43,7 +46,7 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
 <section>
 <h2 class="section-title">コード進行</h2>
 <div id="chordGrid" class="grid" aria-label="小節ごとのギターコード"></div>
-<p class="note">小節カードをタップすると、その小節の開始位置へ移動するよ。再生中は設定したBPMと4/4拍子から小節の開始時刻を計算して切り替えるよ。</p>
+<p class="note">テンポ調整欄は再生ボタンのすぐ下にある「🎚 小節切り替えテンポ調整」。数字をタップしてBPMを変更してね。小節カードをタップすると、その小節の開始位置へ移動するよ。</p>
 </section>
 </main>
 <script>
