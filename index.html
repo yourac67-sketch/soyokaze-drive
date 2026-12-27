@@ -91,13 +91,14 @@ audio{width:100%;margin-top:14px}.progress{display:flex;justify-content:space-be
    }
  });
  play.addEventListener('click',async()=>{
-   try{if(audio.ended)audio.currentTime=0;await audio.play();play.textContent='⏸ 一時停止';}
-   catch(e){status.textContent='再生できなかったよ。別の音源形式で試してね。';}
+   try{
+     if(audio.paused){if(audio.ended)audio.currentTime=0;await audio.play();}
+     else audio.pause();
+   }catch(e){status.textContent='再生できなかったよ。別の音源形式で試してね。';}
  });
  audio.addEventListener('play',()=>play.textContent='⏸ 一時停止');
  audio.addEventListener('pause',()=>play.textContent='▶ 再生');
  stop.addEventListener('click',()=>{audio.pause();audio.currentTime=0;setActive(0,true);});
- play.addEventListener('click',()=>{if(!audio.paused)audio.pause();});
  audio.addEventListener('ended',()=>{setActive(chords.length-1,true);});
 })();
 </script>
